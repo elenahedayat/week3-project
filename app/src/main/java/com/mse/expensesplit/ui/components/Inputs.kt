@@ -2,23 +2,51 @@
 // Form input components. States and colors come from the theme, not from hardcoded values.
 package com.mse.expensesplit.ui.components
 
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.selection.LocalTextSelectionColors
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextFieldColors
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import com.mse.expensesplit.ui.theme.Dimens
 import com.mse.expensesplit.ui.theme.ExpenseSplitTheme
+
+private val InputHorizontalPadding = Dimens.spacingMd
+private val InputVerticalPadding = Dimens.spacingSm
+private val InputValueMinHeight = Dimens.spacingLg
+private val InputIconSlotSize = Dimens.ButtonHeight
+private val InputTrailingContentInset = InputIconSlotSize + Dimens.spacingXs
 
 /**
  * Text input for free-form values like an expense title or member name.
@@ -30,15 +58,16 @@ fun TextInput(
     value: String,
     onValueChange: (String) -> Unit,
     modifier: Modifier = Modifier,
-    enabled: Boolean = true
+    enabled: Boolean = true,
+    isError: Boolean = false
 ) {
-    OutlinedTextField(
+    InputField(
+        label = label,
         value = value,
         onValueChange = onValueChange,
         modifier = modifier.fillMaxWidth(),
-        label = { Text(label) },
         enabled = enabled,
-        singleLine = true
+        isError = isError
     )
 }
 
@@ -46,21 +75,23 @@ fun TextInput(
  * Amount input in whole tomans. Shows the numeric keyboard and only accepts
  * digits, so the value can be parsed with [String.toLong].
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NumberInput(
     label: String,
     value: String,
     onValueChange: (String) -> Unit,
     modifier: Modifier = Modifier,
-    enabled: Boolean = true
+    enabled: Boolean = true,
+    isError: Boolean = false
 ) {
-    OutlinedTextField(
+    InputField(
+        label = label,
         value = value,
         onValueChange = { input -> if (input.all { it.isDigit() }) onValueChange(input) },
         modifier = modifier.fillMaxWidth(),
-        label = { Text(label) },
         enabled = enabled,
-        singleLine = true,
+        isError = isError,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
     )
 }
@@ -77,7 +108,8 @@ fun SelectInput(
     selectedOption: String?,
     onOptionSelected: (String) -> Unit,
     modifier: Modifier = Modifier,
-    enabled: Boolean = true
+    enabled: Boolean = true,
+    isError: Boolean = false
 ) {
     var expanded by remember { mutableStateOf(false) }
 
@@ -86,13 +118,14 @@ fun SelectInput(
         onExpandedChange = { expanded = it },
         modifier = modifier
     ) {
-        OutlinedTextField(
+        InputField(
+            label = label,
             value = selectedOption ?: "",
             onValueChange = {},
             modifier = Modifier.menuAnchor().fillMaxWidth(),
-            label = { Text(label) },
             enabled = enabled,
             readOnly = true,
+            isError = isError,
             trailingIcon = {
                 ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded)
             }
@@ -136,13 +169,12 @@ fun TextSelectInput(
         onExpandedChange = { expanded = it },
         modifier = modifier
     ) {
-        OutlinedTextField(
+        InputField(
+            label = label,
             value = value,
             onValueChange = onValueChange,
             modifier = Modifier.menuAnchor().fillMaxWidth(),
-            label = { Text(label) },
             enabled = enabled,
-            singleLine = true,
             trailingIcon = {
                 ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded)
             }
@@ -163,6 +195,201 @@ fun TextSelectInput(
             }
         }
     }
+}
+
+/**
+ * Shared Material3-based input used by the public input components.
+ *
+ * Normal states use the stock Material3 outlined decoration box. In a visible
+ * error state, the real Material3 container draws the error outline, while a
+ * small decoration places the actual label at the top inside the field and the
+ * input/value line beneath it, matching the Figma error design.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun InputField(
+    label: String,
+    value: String,
+    onValueChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    readOnly: Boolean = false,
+    isError: Boolean = false,
+    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+    trailingIcon: @Composable (() -> Unit)? = null
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val focused by interactionSource.collectIsFocusedAsState()
+    val colors = OutlinedTextFieldDefaults.colors()
+    val textStyle = LocalTextStyle.current.merge(
+        TextStyle(color = colors.inputTextColor(enabled, isError, focused))
+    )
+
+    CompositionLocalProvider(LocalTextSelectionColors provides colors.textSelectionColors) {
+        BasicTextField(
+            value = value,
+            onValueChange = onValueChange,
+            modifier = modifier
+                .semantics(mergeDescendants = true) {}
+                .padding(top = Dimens.spacingSm)
+                .defaultMinSize(
+                    minWidth = OutlinedTextFieldDefaults.MinWidth,
+                    minHeight = OutlinedTextFieldDefaults.MinHeight
+                ),
+            enabled = enabled,
+            readOnly = readOnly,
+            textStyle = textStyle,
+            cursorBrush = SolidColor(
+                if (isError) colors.errorCursorColor else colors.cursorColor
+            ),
+            keyboardOptions = keyboardOptions,
+            interactionSource = interactionSource,
+            singleLine = true,
+            decorationBox = { innerTextField ->
+                if (isError) {
+                    ErrorOutlinedDecorationBox(
+                        label = label,
+                        enabled = enabled,
+                        interactionSource = interactionSource,
+                        colors = colors,
+                        trailingIcon = trailingIcon,
+                        innerTextField = innerTextField
+                    )
+                } else {
+                    OutlinedTextFieldDefaults.DecorationBox(
+                        value = value,
+                        innerTextField = innerTextField,
+                        enabled = enabled,
+                        singleLine = true,
+                        visualTransformation = VisualTransformation.None,
+                        interactionSource = interactionSource,
+                        isError = false,
+                        label = { Text(label) },
+                        trailingIcon = trailingIcon,
+                        colors = colors,
+                        container = {
+                            OutlinedTextFieldDefaults.Container(
+                                enabled = enabled,
+                                isError = false,
+                                interactionSource = interactionSource,
+                                colors = colors,
+                                shape = OutlinedTextFieldDefaults.shape
+                            )
+                        }
+                    )
+                }
+            }
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ErrorOutlinedDecorationBox(
+    label: String,
+    enabled: Boolean,
+    interactionSource: MutableInteractionSource,
+    colors: TextFieldColors,
+    trailingIcon: @Composable (() -> Unit)?,
+    innerTextField: @Composable () -> Unit
+) {
+    val focused by interactionSource.collectIsFocusedAsState()
+    val labelColor = colors.inputLabelColor(enabled, isError = true, focused = focused)
+    val trailingIconColor =
+        colors.inputTrailingIconColor(enabled, isError = true, focused = focused)
+
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = OutlinedTextFieldDefaults.MinHeight)
+    ) {
+        OutlinedTextFieldDefaults.Container(
+            enabled = enabled,
+            isError = true,
+            interactionSource = interactionSource,
+            modifier = Modifier.matchParentSize(),
+            colors = colors,
+            shape = OutlinedTextFieldDefaults.shape
+        )
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = OutlinedTextFieldDefaults.MinHeight)
+                .padding(
+                    start = InputHorizontalPadding,
+                    top = InputVerticalPadding,
+                    end = if (trailingIcon == null) {
+                        InputHorizontalPadding
+                    } else {
+                        InputTrailingContentInset
+                    },
+                    bottom = InputVerticalPadding
+                )
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.bodySmall,
+                color = labelColor,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = InputValueMinHeight)
+            ) {
+                innerTextField()
+            }
+        }
+        if (trailingIcon != null) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.CenterEnd)
+                    .defaultMinSize(
+                        minWidth = InputIconSlotSize,
+                        minHeight = InputIconSlotSize
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                CompositionLocalProvider(LocalContentColor provides trailingIconColor) {
+                    trailingIcon()
+                }
+            }
+        }
+    }
+}
+
+private fun TextFieldColors.inputTextColor(
+    enabled: Boolean,
+    isError: Boolean,
+    focused: Boolean
+): Color = when {
+    !enabled -> disabledTextColor
+    isError -> errorTextColor
+    focused -> focusedTextColor
+    else -> unfocusedTextColor
+}
+
+private fun TextFieldColors.inputLabelColor(
+    enabled: Boolean,
+    isError: Boolean,
+    focused: Boolean
+): Color = when {
+    !enabled -> disabledLabelColor
+    isError -> errorLabelColor
+    focused -> focusedLabelColor
+    else -> unfocusedLabelColor
+}
+
+private fun TextFieldColors.inputTrailingIconColor(
+    enabled: Boolean,
+    isError: Boolean,
+    focused: Boolean
+): Color = when {
+    !enabled -> disabledTrailingIconColor
+    isError -> errorTrailingIconColor
+    focused -> focusedTrailingIconColor
+    else -> unfocusedTrailingIconColor
 }
 
 @Preview(name = "Text input")

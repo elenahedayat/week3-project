@@ -8,6 +8,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.mse.expensesplit.ui.screens.GroupScreen
 import com.mse.expensesplit.ui.screens.HomeScreen
+import com.mse.expensesplit.ui.screens.ReceiptScreen
 import com.mse.expensesplit.ui.theme.ExpenseSplitTheme
 
 class MainActivity : ComponentActivity() {
@@ -23,7 +24,22 @@ class MainActivity : ComponentActivity() {
                         })
                     }
                     composable("group/{groupId}") { backStackEntry ->
-                        GroupScreen(groupId = backStackEntry.arguments?.getString("groupId") ?: "")
+                        val groupId = backStackEntry.arguments?.getString("groupId") ?: ""
+                        GroupScreen(
+                            groupId = groupId,
+                            onBack = { navController.popBackStack() },
+                            onExpenseSaved = {
+                                navController.navigate("group/$groupId/receipt")
+                            }
+                        )
+                    }
+                    composable("group/{groupId}/receipt") { backStackEntry ->
+                        val groupId = backStackEntry.arguments?.getString("groupId") ?: ""
+                        ReceiptScreen(
+                            groupId = groupId,
+                            onBack = { navController.popBackStack() },
+                            onAddExpense = { navController.popBackStack() }
+                        )
                     }
                 }
             }

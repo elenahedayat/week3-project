@@ -17,9 +17,9 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.ui.window.Dialog
@@ -105,7 +105,8 @@ fun HomeScreen(
 }
 
 /**
- * One row of the home list.
+ * One row of the home list: a 64dp surface row with the group name and the
+ * member/expense summary, matching the Figma `GroupRow` component.
  */
 @Composable
 fun GroupRow(
@@ -113,20 +114,30 @@ fun GroupRow(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    androidx.compose.material3.Surface(
+    Surface(
         onClick = onClick,
         modifier = modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.medium
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.surface
     ) {
-        ListItem(
-            headlineContent = { Text(group.name, style = MaterialTheme.typography.titleMedium) },
-            supportingContent = {
-                Text(
-                    "${group.members.size} members · ${group.expenses.size} expenses",
-                    style = MaterialTheme.typography.bodyMedium
-                )
-            }
-        )
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(Dimens.RowHeight)
+                .padding(horizontal = Dimens.spacingMd),
+            verticalArrangement = Arrangement.Center
+        ) {
+            Text(
+                text = group.name,
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Text(
+                text = "${group.members.size} members · ${group.expenses.size} expenses",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
     }
 }
 
@@ -144,9 +155,9 @@ private fun CreateGroupDialog(
             dismissOnClickOutside = true
         )
     ) {
-        androidx.compose.material3.Surface(
+        Surface(
             modifier = Modifier
-                .fillMaxWidth(0.85f)
+                .fillMaxWidth(0.847f) // 332dp at the 392dp reference viewport.
                 .background(MaterialTheme.colorScheme.surface, MaterialTheme.shapes.large),
             shape = MaterialTheme.shapes.large,
             color = MaterialTheme.colorScheme.surface
@@ -154,13 +165,19 @@ private fun CreateGroupDialog(
             Column(
                 modifier = Modifier.padding(Dimens.spacingLg),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(Dimens.spacingMd)
+                // TextInput already has an 8dp top inset for its floating label;
+                // 8dp gaps keep the visible borders at Figma's 16dp spacing.
+                verticalArrangement = Arrangement.spacedBy(Dimens.spacingSm)
             ) {
                 Text("New Group", style = MaterialTheme.typography.titleLarge)
                 TextInput(
                     label = "Group name",
                     value = name,
-                    onValueChange = { name = it }
+                    onValueChange = { name = it },
+                    // Keep the input's natural 64dp height (8dp label inset +
+                    // 56dp box); the extra 8dp bottom padding makes the gap to
+                    // the buttons 16dp as in the Figma dialog.
+                    modifier = Modifier.padding(bottom = Dimens.spacingSm),
                 )
                 Row(
                     modifier = Modifier.fillMaxWidth(),
