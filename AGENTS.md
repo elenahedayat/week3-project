@@ -92,6 +92,12 @@ Revalidate data before saving an expense.
 - Avoid duplicate components and unnecessary abstractions.
 - Keep changes focused; do not refactor unrelated code.
 
+## Figma Design Reference
+
+https://www.figma.com/community/file/1714242173389916229/
+
+Before implementing UI changes, inspect the Figma design and follow its actual layouts, colors, typography, spacing, and components. Do not guess design specifications.
+
 ## 8. Testing and Verification
 
 Run:
