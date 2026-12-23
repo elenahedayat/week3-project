@@ -92,7 +92,7 @@ Revalidate data before saving an expense.
 - Avoid duplicate components and unnecessary abstractions.
 - Keep changes focused; do not refactor unrelated code.
 
-## Figma Design Reference
+### Figma Design Reference
 
 https://www.figma.com/community/file/1714242173389916229/
 
