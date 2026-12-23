@@ -1,37 +1,101 @@
-# ExpenseSplit workshop
+# AGENTS.md — ExpenseSplit
 
-ExpenseSplit is a Kotlin Android app built with Jetpack Compose and Material 3. The supplied Home screen creates and opens groups. The workshop starts at `GroupScreen.kt`, where students build the Add Expense form and Receipt view.
+Instructions for AI agents working on this repository. Read before making changes.
 
-## Implementation
+## 1. Project Overview
 
-- Start from `app/src/main/java/com/mse/expensesplit/ui/screens/GroupScreen.kt`. Follow the selected group ID from `MainActivity.kt` and preserve the existing Home flow.
-- For screen work, open the [Figma design](https://www.figma.com/design/UYhCGiVeUDWbzPwIEBvmAO/Untitled?node-id=13-3) and read [DesignMapping.md](docs/DesignMapping.md) to match the Compose components and theme tokens to the designs. Reuse the supplied buttons and inputs, and use theme tokens for color, typography, and spacing.
-- Use `GroupStore` for members and expenses. A newly created group starts with zero members, so the workflow must let users add members before recording an expense.
-- Validate the expense title, positive whole-toman amount representable as a `Long`, payer from the current group, and at least one participant from the group. Show errors beside their fields and save only valid expenses. Validate the member name when the user tries to add a member.
-- Build the receipt from the saved expenses. Show the list, total, and the transfers from `SettlementCalculator.calculateTransfers`, resolving member IDs to names. Handle empty groups and groups with no payments to settle.
+ExpenseSplit is a Kotlin Android application built with Jetpack Compose and Material 3.
 
-## Locked starter code
+The app supports creating groups, adding members, recording shared expenses, and viewing settlement transfers.
 
-Keep `data/SettlementCalculator.kt`, `ui/components/Buttons.kt`, `ui/components/Inputs.kt`, and all files in `ui/theme/` unchanged. Compose the provided APIs in the screen code.
+The main implementation target is `GroupScreen.kt`. The project uses an in-memory data layer and an existing settlement calculator.
 
-## Verification
+Follow the assignment requirements and use Figma as the visual reference.
 
-Run these commands from the repository root.
+## 2. Important Rules
 
-```sh
+- Do not modify files marked `DO NOT EDIT` unless the user explicitly approves a specific change.
+- Never reimplement settlement calculations. Use the existing `SettlementCalculator`.
+- Inspect and reuse existing components before creating new ones.
+- Follow the actual Figma design. Inspect its layout, colors, typography, spacing, and UI states instead of guessing.
+- Preserve the existing architecture and navigation.
+- Do not introduce unnecessary dependencies, databases, ViewModels, or architectural layers.
+- Keep code comments and KDoc in English.
+- Do not push, submit, or perform destructive Git operations without explicit approval.
+
+## 3. Existing Architecture
+
+- `MainActivity`: navigation graph.
+- `HomeScreen`: displays and creates groups.
+- `GroupScreen`: manages group members and expenses.
+- `GroupStore`: stores groups, members, and expenses in memory.
+- `SettlementCalculator`: calculates balances and transfers.
+
+Keep the existing architecture and data flow.
+
+## 4. Domain and Money Rules
+
+- Money is stored as whole Toman using `Long`.
+- Amounts must be positive integers.
+- Never use `Double` or `Float` for money.
+- Use UUID-based IDs for entities.
+- Each expense is divided equally among its selected participants.
+- Always associate members and expenses with the correct group using IDs, not names.
+
+## 5. Main Implementation Requirements
+
+Work primarily in:
+
+`app/src/main/java/com/mse/expensesplit/ui/screens/GroupScreen.kt`
+
+Before editing, inspect relevant source files, existing components, data flow, and `docs/DesignMapping.md`.
+
+### Group Management
+- New groups start without members.
+- Users can add members.
+- Member names cannot be empty or whitespace-only.
+- Trim surrounding whitespace and show validation errors.
+
+### Expense Form
+Support expense title, amount, payer selection, and participant selection.
+
+Validate all fields before saving:
+- Title cannot be empty.
+- Amount must be a valid positive integer.
+- Payer and participants must belong to the current group.
+- At least one participant is required.
+
+Show clear validation errors. Never save invalid expenses. Reset the form only after successful registration.
+
+### Expense List and Receipt
+Display saved expenses with their title, amount, and payer.
+
+The receipt must show registered expenses, total expenses, and settlement transfers.
+
+Resolve member IDs to names and handle empty receipts and outstanding transfers correctly.
+
+Always use the existing `SettlementCalculator` for settlement results.
+
+## 6. Error Handling and Data Integrity
+
+Handle invalid input, missing groups, and stale form state safely.
+
+Prevent crashes, invalid saves, partial updates, and accidental changes to another group.
+
+Revalidate data before saving an expense.
+
+## 7. UI and Code Conventions
+
+- Use Jetpack Compose and existing project conventions.
+- Reuse existing components and theme tokens.
+- Follow Figma for visual design and UI text.
+- Avoid duplicate components and unnecessary abstractions.
+- Keep changes focused; do not refactor unrelated code.
+
+## 8. Testing and Verification
+
+Run:
+
+```bash
 ./gradlew assembleDebug
 ./gradlew testDebugUnitTest
-./gradlew installDebug
-```
-
-Use `installDebug` when an emulator or Android device is connected. For setup or build failures, read [SETUP.md](SETUP.md).
-
-For the end-to-end check, create a group and add Sara, Ali, and Nima. Submit an incomplete expense and verify that the relevant fields show errors and the receipt stays empty. Then save a 90,000-toman taxi expense paid by Sara and shared by all three. The receipt should list the expense, show a total of 90,000 tomans, and show Ali and Nima each paying Sara 30,000 tomans.
-
-## Submission
-
-The demo video is required. Have your coding agent run the end-to-end check on an emulator or Android device and record the screen with ADB. The recording should show group creation, adding members, form validation, and the saved expense and transfers on the receipt.
-
-Fork the [starter repository](https://github.com/AmirhosseinAghighi/week3-project) on GitHub. Keep your fork public and push your finished code and `AGENTS.md` to it.
-
-Submit `Week3_{STUDENT_NUMBER}.zip` with `transcript.md` (the Markdown export of your OpenCode conversations for this exercise), `repo.txt` (the URL of your public fork), `app-debug.apk`, and `demo.mp4`. In each relevant OpenCode terminal session, run `/export`, choose Markdown, and save the result. If you used multiple sessions, combine their exports in order in `transcript.md`.
